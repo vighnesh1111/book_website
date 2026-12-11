@@ -1,733 +1,186 @@
-<!DOCTYPE html>
-<html lang="en">
+<?php
+require __DIR__ . '/includes/db.php';
 
-<head>
-    <!-- <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"> -->
-    <title>Book Store</title>
-    <style>
-        * {
-            padding: 0;
-            margin: 0;
-        }
+$books = all_books();
+$byId = array_column($books, null, 'num');
 
-        .nav {
-            height: 80px;
-            border-bottom: 2px solid black;
-        }
-
-        .nav .cname {
-            padding-top: 10px;
-            width: 30%;
-            text-align: center;
-            font-size: 30px;
-            float: left;
-        }
-
-        .nav nav {
-            padding-top: 25px;
-            margin: auto;
-            width: 40%;
-            /* overflow: hidden; */
-            /* min-width: 500px; */
-        }
-
-        .nav li {
-            display: inline;
-            font-size: 20px;
-            margin-left: 60px;
-            /* min-width: 400px; */
-        }
-
-        .track{
-            float: right;
-            width: 30%;
-            /* background-color: red; */
-            height: 55px;
-            padding-top: 25px;
-        }
-.track button{
-    width: 40%;
-            height: 30px;
-            background-color: #5bad24;
-            font-size: 20px;
-            border-style: none;
-            color: white;
+$counts = array_count_values(array_column($books, 'category'));
+$categories = array_values(array_filter(CATEGORY_ORDER, fn($c) => isset($counts[$c])));
+foreach (array_keys($counts) as $c) {          // any category not in the preferred order
+    if (!in_array($c, $categories, true)) $categories[] = $c;
 }
 
-        .dis {
-            height: 625px;
-        }
-
-        .gap {
-            height: 30px;
-        }
-
-        .intro {
-            width: 100%;
-            background-image: url("img/book1.jpg");
-            background-repeat: no-repeat;
-            background-size: cover;
-            height: 600px;
-            text-align: center;
-            float: left;
-        }
-
-        .desc {
-            margin: auto;
-            background: rgba(0, 0, 0, .8);
-            max-width: fit-content;
-            color: white;
-            font-size: 40px;
-            padding: 20px;
-            margin-top: 250px;
-        }
-
-        .main1 {
-            border-top: 2px solid black;
-            height: 620px;
-            text-align: center;
-        }
-
-        .intro2 {
-            text-align: left;
-            font-size: 35px;
-        }
-
-        .name1 {
-            font-size: 35px;
-            height: 100px;
-        }
-
-        .book1 {
-            margin-top: 10px;
-            height: 400px;
-        }
-
-        .b1 {
-            height: 435px;
-            width: 26%;
-            margin-left: 10%;
-            float: left;
-            text-align: center;
-        }
-
-        .b2 {
-            height: 435px;
-            width: 26%;
-            margin-right: 10%;
-            float: right;
-            text-align: center;
-        }
-
-        .b3 {
-            height: 435px;
-            width: 26%;
-            margin: auto;
-            text-align: center;
-        }
-
-        .bi1 {
-            height: 350px;
-            background-image: url("img/book2.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 75px;
-        }
-
-        .bn1 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi2 {
-            height: 350px;
-            background-image: url("img/book4.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 90px;
-        }
-
-        .bn2 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi3 {
-            height: 350px;
-            background-image: url("img/book3.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 85px;
-        }
-
-        .bn3 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .main2 {
-            height: 550px;
-            text-align: center;
-            padding-top: 100px;
-        }
-
-        .name2 {
-            font-size: 35px;
-            height: 100px;
-        }
-
-        .book2 {
-            margin-top: 10px;
-            height: 400px;
-        }
-
-        .b4 {
-            height: 435px;
-            width: 26%;
-            margin-left: 10%;
-            float: left;
-            text-align: center;
-        }
-
-        .b5 {
-            height: 435px;
-            width: 26%;
-            margin-right: 10%;
-            float: right;
-            text-align: center;
-        }
-
-        .b6 {
-            height: 435px;
-            width: 26%;
-            margin: auto;
-            text-align: center;
-        }
-
-        .bi4 {
-            height: 350px;
-            background-image: url("img/book5.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 75px;
-        }
-
-        .bn4 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi5 {
-            height: 350px;
-            background-image: url("img/book7.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 90px;
-        }
-
-        .bn5 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi6 {
-            height: 350px;
-            background-image: url("img/book6.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 100px;
-        }
-
-        .bn6 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-
-        .main3 {
-            height: 550px;
-            text-align: center;
-            padding-top: 100px;
-        }
-
-        .name3 {
-            font-size: 35px;
-            height: 100px;
-        }
-
-        .book3 {
-            margin-top: 10px;
-            height: 400px;
-        }
-
-        .b7 {
-            height: 435px;
-            width: 26%;
-            margin-left: 10%;
-            float: left;
-            text-align: center;
-        }
-
-        .b8 {
-            height: 435px;
-            width: 26%;
-            margin-right: 10%;
-            float: right;
-            text-align: center;
-        }
-
-        .b9 {
-            height: 435px;
-            width: 26%;
-            margin: auto;
-            text-align: center;
-        }
-
-        .bi7 {
-            height: 350px;
-            background-image: url("img/book8.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 75px;
-        }
-
-        .bn7 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi8 {
-            height: 350px;
-            background-image: url("img/book9.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 90px;
-        }
-
-        .bn8 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi9 {
-            height: 350px;
-            background-image: url("img/book10.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 100px;
-        }
-
-        .bn9 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-
-        .main4 {
-            height: 620px;
-            text-align: center;
-            padding-top: 100px;
-        }
-
-        .name4 {
-            font-size: 35px;
-            height: 100px;
-        }
-
-        .book4 {
-            margin-top: 10px;
-            height: 400px;
-        }
-
-        .b10 {
-            height: 435px;
-            width: 26%;
-            margin-left: 10%;
-            float: left;
-            text-align: center;
-        }
-
-        .b11 {
-            height: 435px;
-            width: 26%;
-            margin-right: 10%;
-            float: right;
-            text-align: center;
-        }
-
-        .b12 {
-            height: 435px;
-            width: 26%;
-            margin: auto;
-            text-align: center;
-        }
-
-        .bi10 {
-            height: 350px;
-            background-image: url("img/book11.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 75px;
-        }
-
-        .bn10 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi11 {
-            height: 350px;
-            background-image: url("img/book12.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 90px;
-        }
-
-        .bn11 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi12 {
-            height: 350px;
-            background-image: url("img/book13.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 100px;
-        }
-
-        .bn12 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-
-
-        .main5 {
-            height: 620px;
-            text-align: center;
-            padding-top: 100px;
-        }
-
-        .name5 {
-            font-size: 35px;
-            height: 100px;
-        }
-
-        .book5 {
-            margin-top: 10px;
-            height: 400px;
-        }
-
-        .b13 {
-            height: 435px;
-            width: 26%;
-            margin-left: 10%;
-            float: left;
-            text-align: center;
-            /* margin: auto; */
-        }
-
-        .b14 {
-            height: 435px;
-            width: 26%;
-            margin-right: 10%;
-            float: right;
-            text-align: center;
-        }
-
-        .b15 {
-            height: 435px;
-            width: 26%;
-            margin: auto;
-            text-align: center;
-        }
-
-        .bi13 {
-            height: 350px;
-            background-image: url("img/book14.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 75px;
-        }
-
-        .bn13 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi14 {
-            height: 350px;
-            background-image: url("img/book15.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 90px;
-        }
-
-        .bn14 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        .bi15 {
-            height: 350px;
-            background-image: url("img/book16.jpg");
-            background-repeat: no-repeat;
-            background-size: contain;
-            text-align: center;
-            margin-left: 100px;
-        }
-
-        .bn15 {
-            height: 75px;
-            font-size: 25px;
-            padding-top: 10px;
-        }
-
-        footer {
-            text-align: center;
-            font-size: 20px;
-            height: 100px;
-            background-color: #5bad24;
-            color: white;
-        }
-
-        .dropbtn {
-            background-color: white;
-            padding: 16px;
-            font-size: 17.5px;
-            border: none;
-            cursor: pointer;
-        }
-
-        .dropdown {
-            position: relative;
-            display: inline-block;
-        }
-
-        .dropdown-content {
-            display: none;
-            position: absolute;
-            background-color: #f9f9f9;
-            min-width: 160px;
-            box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
-            z-index: 1;
-        }
-
-        .dropdown-content a {
-            color: black;
-            padding: 12px 16px;
-            text-decoration: none;
-            display: block;
-        }
-
-        .dropdown-content a:hover {
-            background-color: #f1f1f1
-        }
-
-        .dropdown:hover .dropdown-content {
-            display: block;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="nav">
-        <div class="cname">
-            Online&nbsp;book<br>Store
-        </div>
-        <div class="track">
-            <center>
-            <button onclick="location.href='track.php'">Order&nbsp;details</button>
-            </center>
-        </div>
-        <nav>
-            <ul>
-                <li>Home</li>
-                <li>About&nbsp;us</li>
-                <li>Contact&nbsp;us</li>
-                <li>
-                    <div class="dropdown">
-                        <button class="dropbtn">Categories</button>
-                        <div class="dropdown-content">
-                            <a href="#main1">Autobiography</a>
-                            <a href="#main2">Science Fiction</a>
-                            <a href="#main3">Adventure</a>
-                            <a href="#main4">Horror Fiction</a>
-                            <a href="#main5">Mystery</a>
-                        </div>
+$initialCat = $_GET['cat'] ?? 'all';
+if ($initialCat !== 'all' && !in_array($initialCat, $categories, true)) $initialCat = 'all';
+$initialQ = trim($_GET['q'] ?? '');
+
+$heroIds = [5, 4, 13];                           // The Martian, Dune, The Silent Patient
+$heroBooks = array_filter(array_map(fn($id) => $byId[$id] ?? null, $heroIds));
+
+$pageTitle = 'Books for every reader';
+$active = 'shop';
+require __DIR__ . '/includes/header.php';
+?>
+<main id="content">
+    <section class="hero">
+        <div class="container">
+            <div class="hero-grid">
+                <div>
+                    <span class="eyebrow">Hand-picked · <?= count($books) ?> titles · <?= count($categories) ?> genres</span>
+                    <h1>Find the book you <em>can&rsquo;t put down.</em></h1>
+                    <p class="hero-lead">From true stories to far-off planets, browse a short shelf of books worth reading. Order in a minute and pay when it reaches your door.</p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary btn-lg" href="#shop">Browse books <?= icon('arrow') ?></a>
+                        <a class="btn btn-outline btn-lg" href="track.php"><?= icon('truck') ?> Track an order</a>
                     </div>
-                </li>
-            </ul>
-        </nav>
-    </div>
-    <div class="gap">
-
-    </div>
-    <div class="dis">
-        <div class="intro">
-            <div class="desc">
-                "Books" <br> ---The ultimate pursuit for knowledge.
-            </div>
-        </div>
-    </div>
-
-    <div class="main1" id="main1">
-        <br><br>
-        <div class="intro2">
-            Some of the book categories are as follows:
-        </div>
-        <div class="name1">
-            <br>
-            Autobiography&nbsp;Books
-        </div>
-        <div class="book1">
-            <div class="b1" onclick="val(1)">
-                <div class="bi1"></div>
-                <div class="bn1">The Diary of<br> Young Girl</div>
-            </div>
-            <div class="b2" onclick="val(2)">
-                <div class="bi2"></div>
-                <div class="bn2"> The<br> Golden Years</div>
-            </div>
-            <div class="b3" onclick="val(3)">
-                <div class="bi3"></div>
-                <div class="bn3">Wings of<br>Fire</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="main2" id="main2">
-        <div class="name2">
-            <br>
-            Science&nbsp;fiction&nbsp;Books
-        </div>
-        <div class="book2">
-            <div class="b4" onclick="val(4)">
-                <div class="bi4"></div>
-                <div class="bn4">Dune</div>
-            </div>
-            <div class="b5" onclick="val(5)">
-                <div class="bi5"></div>
-                <div class="bn5"> The Martian</div>
-            </div>
-            <div class="b6" onclick="val(6)">
-                <div class="bi6"></div>
-                <div class="bn6">Nineteen Eighty-Four</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="main3" id="main3">
-        <div class="name3">
-            <br>
-            Adventure&nbsp;Books
-        </div>
-        <div class="book3">
-            <div class="b7" onclick="val(7)">
-                <div class="bi7"></div>
-                <div class="bn7">Treasure <br> island
+                </div>
+                <div class="hero-covers" aria-hidden="true">
+                    <div class="hero-blob"></div>
+                    <?php foreach ($heroBooks as $b): ?>
+                        <a href="books.php?id=<?= (int) $b['num'] ?>" tabindex="-1">
+                            <img src="<?= h($b['img']) ?>" alt="">
+                        </a>
+                    <?php endforeach; ?>
                 </div>
             </div>
-            <div class="b8" onclick="val(8)">
-                <div class="bi8"></div>
-                <div class="bn8"> Moby-Dick </div>
-            </div>
-            <div class="b9" onclick="val(9)">
-                <div class="bi9"></div>
-                <div class="bn9">Into the <br> Wild</div>
-            </div>
-        </div>
-    </div>
 
-    <div class="main4" id="main4">
-        <div class="name4">
-            <br>
-            Horror&nbsp;Fiction&nbsp;Books
-        </div>
-        <div class="book4">
-            <div class="b10" onclick="val(10)">
-                <div class="bi10"></div>
-                <div class="bn10">Ghost Story
+            <div class="perks">
+                <div class="perk">
+                    <span class="perk-icon"><?= icon('cash') ?></span>
+                    <div><strong>Cash on delivery</strong><span>Pay only when your book arrives</span></div>
+                </div>
+                <div class="perk">
+                    <span class="perk-icon"><?= icon('phone') ?></span>
+                    <div><strong>Track with your phone</strong><span>No account or password needed</span></div>
+                </div>
+                <div class="perk">
+                    <span class="perk-icon"><?= icon('box') ?></span>
+                    <div><strong>Quick checkout</strong><span>Just your name, address and phone</span></div>
                 </div>
             </div>
-            <div class="b11" onclick="val(11)">
-                <div class="bi11"></div>
-                <div class="bn11">It </div>
-            </div>
-            <div class="b12" onclick="val(12)">
-                <div class="bi12"></div>
-                <div class="bn12">The <br> Exorcists</div>
-            </div>
         </div>
-    </div>
+    </section>
 
-
-    <div class="main5" id="main5">
-        <div class="name5">
-            <br>
-            Mystery&nbsp;Books
-        </div>
-        <div class="book5">
-            <div class="b13" onclick="val(13)">
-                <div class="bi13"></div>
-                <div class="bn13">The<br> Silent Patient
+    <section class="section" id="shop">
+        <div class="container">
+            <div class="section-head">
+                <div>
+                    <h2>Browse the shelf</h2>
+                    <p>Filter by genre or search for a title or author.</p>
                 </div>
             </div>
-            <div class="b14" onclick="val(14)">
-                <div class="bi14"></div>
-                <div class="bn14">Gone Girl
+
+            <div class="toolbar">
+                <div class="chips" role="group" aria-label="Filter by genre">
+                    <button type="button" class="chip" data-cat="all" aria-pressed="<?= $initialCat === 'all' ? 'true' : 'false' ?>">
+                        All<span class="count"><?= count($books) ?></span>
+                    </button>
+                    <?php foreach ($categories as $cat): ?>
+                        <button type="button" class="chip" data-cat="<?= h($cat) ?>" aria-pressed="<?= $initialCat === $cat ? 'true' : 'false' ?>">
+                            <?= h($cat) ?><span class="count"><?= $counts[$cat] ?></span>
+                        </button>
+                    <?php endforeach; ?>
                 </div>
+                <div class="shop-search">
+                    <?= icon('search') ?>
+                    <label class="sr-only" for="shop-q">Search books</label>
+                    <input id="shop-q" type="search" placeholder="Search title or author" value="<?= h($initialQ) ?>" autocomplete="off">
+                </div>
+                <span class="result-count" id="result-count" aria-live="polite"></span>
             </div>
-            <div class="b15" onclick="val(15)">
-                <div class="bi15"></div>
-                <div class="bn15">One of Us<br> Is Lying</div>
+
+            <div class="book-grid" id="book-grid">
+                <?php foreach ($books as $b): ?>
+                    <article class="book-card" data-cat="<?= h($b['category']) ?>"
+                             data-search="<?= h(mb_strtolower($b['book'] . ' ' . $b['author'] . ' ' . $b['category'])) ?>">
+                        <div class="book-cover">
+                            <img src="<?= h($b['img']) ?>" alt="Cover of <?= h($b['book']) ?>" loading="lazy">
+                        </div>
+                        <div class="book-meta">
+                            <span class="book-cat"><?= h($b['category']) ?></span>
+                            <h3 class="book-title"><a href="books.php?id=<?= (int) $b['num'] ?>"><?= h($b['book']) ?></a></h3>
+                            <span class="book-author"><?= h($b['author']) ?></span>
+                            <span class="book-price"><?= money($b['price']) ?></span>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="empty-state" id="empty" hidden>
+                <h2>No books match your search</h2>
+                <p>Try a different title or author, or clear the filters.</p>
+                <button type="button" class="btn btn-outline" id="clear-filters">Clear filters</button>
             </div>
         </div>
-    </div>
+    </section>
 
-    <footer>
-        <br>
-        © 2020 Copyright: 
-        <br>
-        Online book store
-    </footer>
-</body>
+    <section class="section">
+        <div class="container about">
+            <div class="panel" id="about">
+                <span class="eyebrow">About us</span>
+                <h2>A small shop for big stories</h2>
+                <p>We keep a short, carefully chosen shelf instead of an endless catalogue: memoirs that inspire, science fiction that makes you think, adventures, horror and page-turning mysteries.</p>
+                <p>No sign-up, no card details. Choose a book, tell us where to send it, and pay in cash when it arrives.</p>
+            </div>
+            <div class="panel panel-dark" id="contact">
+                <span class="eyebrow">Contact</span>
+                <h2>Questions about an order?</h2>
+                <p>Enter the phone number you ordered with to see every order and its current status. Your phone number is your tracking ID.</p>
+                <a class="btn btn-outline" href="track.php"><?= icon('truck') ?> Track your order</a>
+            </div>
+        </div>
+    </section>
+</main>
 
 <script>
-    function val(val){
-        sessionStorage.setItem('data', val)
-            window.location.href="books.php";   
-    }
-</script>
+(function () {
+    const cards = Array.from(document.querySelectorAll('.book-card'));
+    const chips = Array.from(document.querySelectorAll('.chip'));
+    const search = document.getElementById('shop-q');
+    const headerSearch = document.getElementById('header-q');
+    const countEl = document.getElementById('result-count');
+    const empty = document.getElementById('empty');
+    let cat = <?= json_encode($initialCat) ?>;
 
-</html>
+    function apply() {
+        const term = search.value.trim().toLowerCase();
+        let shown = 0;
+        cards.forEach(card => {
+            const ok = (cat === 'all' || card.dataset.cat === cat) && (!term || card.dataset.search.includes(term));
+            card.hidden = !ok;
+            if (ok) shown++;
+        });
+        empty.hidden = shown > 0;
+        countEl.textContent = shown + (shown === 1 ? ' book' : ' books');
+        chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.cat === cat)));
+
+        const url = new URL(location.href);
+        term ? url.searchParams.set('q', term) : url.searchParams.delete('q');
+        cat !== 'all' ? url.searchParams.set('cat', cat) : url.searchParams.delete('cat');
+        history.replaceState(null, '', url);
+    }
+
+    chips.forEach(chip => chip.addEventListener('click', () => { cat = chip.dataset.cat; apply(); }));
+    search.addEventListener('input', () => { if (headerSearch) headerSearch.value = search.value; apply(); });
+    document.getElementById('clear-filters').addEventListener('click', () => {
+        cat = 'all'; search.value = ''; if (headerSearch) headerSearch.value = ''; apply(); search.focus();
+    });
+
+    // On the home page, typing in the header search filters the shelf directly.
+    if (headerSearch) {
+        headerSearch.form.addEventListener('submit', e => {
+            e.preventDefault();
+            search.value = headerSearch.value;
+            apply();
+            document.getElementById('shop').scrollIntoView();
+        });
+        headerSearch.addEventListener('input', () => { search.value = headerSearch.value; apply(); });
+    }
+
+    apply();
+    if (<?= json_encode($initialQ !== '' || $initialCat !== 'all') ?> && !location.hash) {
+        document.getElementById('shop').scrollIntoView();
+    }
+})();
+</script>
+<?php require __DIR__ . '/includes/footer.php'; ?>

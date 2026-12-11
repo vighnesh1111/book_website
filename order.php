@@ -1,195 +1,179 @@
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const data = sessionStorage.getItem('data');
-        document.cookie = "selected_item=" + data;
-        if (data) {
-            console.log(data)
-        }
-    });
-
-    window.onload = function () {
-        if (!window.location.hash) {
-            window.location = window.location + '#loaded';
-            window.location.reload();
-        }
-    }
-</script>
 <?php
-if (isset($_POST['fname'])) {
-    $server1 = "localhost";
-    $username1 = "root";
-    $password1 = "";
+require __DIR__ . '/includes/db.php';
 
-    $con = mysqli_connect($server1, $username1, $password1);
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+$book = $id ? get_book($id) : null;
+if (!$book) not_found();
 
-    if (!$con) {
-        die("connection failed" . mysqli_connect_error());
+$qtyIn = $_POST['qty'] ?? $_GET['qty'] ?? 1;
+$qty = max(1, min(10, (int) $qtyIn));
+
+$values = ['fname' => '', 'lname' => '', 'phone' => '', 'email' => '', 'address' => ''];
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    foreach ($values as $key => $_) {
+        $values[$key] = trim((string) ($_POST[$key] ?? ''));
     }
 
-    $code = $_COOKIE['selected_item'];
+    if ($values['fname'] === '') $errors['fname'] = 'Please enter your first name.';
+    if ($values['lname'] === '') $errors['lname'] = 'Please enter your last name.';
 
-    $fname = $_POST['fname'];
-    $lname = $_POST['lname'];
-    $phone = $_POST['phone'];
-    $email = $_POST['email'];
-    $address = $_POST['address'];
+    $phone = normalize_phone($values['phone']);
+    if ($phone === null) $errors['phone'] = 'Enter a 10-digit mobile number.';
 
-    $sql = "INSERT INTO `obsw`.`ordered` (`fname`, `lname`, `code`, `phone`, `address`, `email`) VALUES ('$fname', '$lname', '$code', '$phone', '$address', '$email');";
+    if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Enter a valid email address, like name@example.com.';
+    if (mb_strlen($values['address']) < 10) $errors['address'] = 'Please enter your full delivery address, including city and PIN code.';
 
-    if ($con->query($sql) == true) {
-        header("location:booked.php");
-    } else {
-        echo "error: $sql <br> $con->error";
-        echo "<script>ops</script>";
+    if (!$errors) {
+        $total = $book['price'] * $qty;
+        $stmt = db()->prepare(
+            'INSERT INTO ordered (fname, lname, code, bname, qty, price, phone, address, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->bind_param('ssisiisss',
+            $values['fname'], $values['lname'], $book['num'], $book['book'], $qty, $total,
+            $phone, $values['address'], $values['email']);
+        $stmt->execute();
+
+        $_SESSION['last_order'] = $stmt->insert_id;
+        header('Location: booked.php');
+        exit;
     }
-
-    $con->close();
 }
+
+function field_class(array $errors, string $name, string $extra = ''): string
+{
+    return trim('field ' . $extra . (isset($errors[$name]) ? ' has-error' : ''));
+}
+
+function field_error(array $errors, string $name): string
+{
+    return isset($errors[$name])
+        ? '<span class="field-error" id="' . $name . '-error">' . h($errors[$name]) . '</span>'
+        : '';
+}
+
+function described_by(array $errors, string $name, string $hint = ''): string
+{
+    $ids = trim($hint . ' ' . (isset($errors[$name]) ? $name . '-error' : ''));
+    return ($ids ? ' aria-describedby="' . $ids . '"' : '') . (isset($errors[$name]) ? ' aria-invalid="true"' : '');
+}
+
+$pageTitle = 'Checkout';
+require __DIR__ . '/includes/header.php';
 ?>
+<main id="content" class="container">
+    <div class="page-head">
+        <a class="back-link" href="books.php?id=<?= (int) $book['num'] ?>"><?= icon('back') ?> Back to <?= h($book['book']) ?></a>
+        <h1>Checkout</h1>
+        <p>Just a few details and your book is on its way.</p>
+    </div>
 
-<!DOCTYPE html>
-<html lang="en">
+    <form class="checkout" method="post" action="order.php?id=<?= (int) $book['num'] ?>" novalidate>
+        <input type="hidden" name="id" value="<?= (int) $book['num'] ?>">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Place order</title>
-    <style>
-        * {
-            padding: 0;
-            margin: 0;
-        }
+        <div>
+            <?php if ($errors): ?>
+                <div class="alert alert-error" role="alert">
+                    <strong>Please fix the <?= count($errors) === 1 ? 'field' : count($errors) . ' fields' ?> marked below.</strong>
+                </div>
+            <?php endif; ?>
 
-        .nav {
-            height: 80px;
-            border-bottom: 2px solid black;
-        }
+            <section class="card">
+                <h2 class="card-title"><span class="step-num">1</span> Your details</h2>
+                <div class="form-grid">
+                    <div class="<?= field_class($errors, 'fname') ?>">
+                        <label for="fname">First name</label>
+                        <input id="fname" name="fname" autocomplete="given-name" required value="<?= h($values['fname']) ?>"<?= described_by($errors, 'fname') ?>>
+                        <?= field_error($errors, 'fname') ?>
+                    </div>
+                    <div class="<?= field_class($errors, 'lname') ?>">
+                        <label for="lname">Last name</label>
+                        <input id="lname" name="lname" autocomplete="family-name" required value="<?= h($values['lname']) ?>"<?= described_by($errors, 'lname') ?>>
+                        <?= field_error($errors, 'lname') ?>
+                    </div>
+                    <div class="<?= field_class($errors, 'phone') ?>">
+                        <label for="phone">Mobile number</label>
+                        <div class="input-prefix">
+                            <span>+91</span>
+                            <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="14" required
+                                   placeholder="98765 43210" value="<?= h($values['phone']) ?>"<?= described_by($errors, 'phone', 'phone-hint') ?>>
+                        </div>
+                        <span class="hint" id="phone-hint">You&rsquo;ll use this to track your order.</span>
+                        <?= field_error($errors, 'phone') ?>
+                    </div>
+                    <div class="<?= field_class($errors, 'email') ?>">
+                        <label for="email">Email</label>
+                        <input id="email" name="email" type="email" autocomplete="email" required placeholder="name@example.com"
+                               value="<?= h($values['email']) ?>"<?= described_by($errors, 'email') ?>>
+                        <?= field_error($errors, 'email') ?>
+                    </div>
+                </div>
+            </section>
 
-        .nav .cname {
-            padding-top: 10px;
-            width: 30%;
-            text-align: center;
-            font-size: 30px;
-            float: left;
-        }
+            <section class="card">
+                <h2 class="card-title"><span class="step-num">2</span> Delivery address</h2>
+                <div class="<?= field_class($errors, 'address', 'field-full') ?>">
+                    <label for="address">Full address</label>
+                    <textarea id="address" name="address" rows="3" autocomplete="street-address" required
+                              placeholder="House no., street, area, city, PIN code"<?= described_by($errors, 'address') ?>><?= h($values['address']) ?></textarea>
+                    <?= field_error($errors, 'address') ?>
+                </div>
+            </section>
 
-        .nav nav {
-            padding-top: 25px;
-            margin: auto;
-            width: 70%;
-            /* overflow: hidden; */
-            /* min-width: 500px; */
-        }
-
-        .nav li {
-            display: inline;
-            font-size: 20px;
-            margin-left: 60px;
-            /* min-width: 400px; */
-        }
-
-        .main {
-            margin: auto;
-            text-align: center;
-        }
-
-        form {
-            font-size: 20px;
-        }
-
-        input {
-            font-size: 17px;
-            text-align: center;
-            width: 400px;
-            height: 35px;
-        }
-
-        textarea {
-            font-size: 17px;
-            text-align: center;
-            width: 400px;
-            height: 100px;
-        }
-
-        #but {
-            width: 20%;
-            height: 30px;
-            background-color: #5bad24;
-            font-size: 20px;
-            border-style: none;
-            color: white;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="nav">
-        <div class="cname">
-            Online&nbsp;book<br>Store
+            <section class="card">
+                <h2 class="card-title"><span class="step-num">3</span> Payment</h2>
+                <div class="pay-option">
+                    <span class="perk-icon"><?= icon('cash') ?></span>
+                    <div>
+                        <strong>Cash on delivery</strong>
+                        <span>Pay in cash when your order arrives. No card details needed.</span>
+                    </div>
+                    <span class="radio-dot" aria-hidden="true"></span>
+                </div>
+            </section>
         </div>
-        <nav>
-            <ul>
-            <li onclick="location.href='index.php'">Home</li>
-                <li>About&nbsp;us</li>
-                <li>Contact&nbsp;us</li>
-            </ul>
-        </nav>
-    </div>
-    <div class="main">
-        <br>
-        <h1>Order your Book</h1><br><br>
-        <form action="" method="post">
-            <input type="text" name="fname" id="fname" placeholder="Enter your first name"> &nbsp; &nbsp;
-            <input type="text" name="lname" id="lname" placeholder="Enter your last name"><br><br>
-            Name of book:
-            <?php
-            $server1 = "localhost";
-            $username1 = "root";
-            $password1 = "";
 
-            $con = mysqli_connect($server1, $username1, $password1);
-            $num = $_COOKIE["selected_item"];
-            // $num = 3;
-            $query = "select book from `obsw`.`obsw` where num=$num";
-            $result = mysqli_query($con, $query);
-            $count = mysqli_num_rows($result);
-            if (mysqli_num_rows($result) > 0) {
-                while ($row = mysqli_fetch_assoc($result)) {
-                    echo $row["book"];
-                }
-            }
-            $con->close();
-            ?>
-            <br><br>
-            price:
-            <?php
-            $server1 = "localhost";
-            $username1 = "root";
-            $password1 = "";
-
-            $con = mysqli_connect($server1, $username1, $password1);
-            $num = $_COOKIE["selected_item"];
-            // $num = 3;
-            $query = "select price from `obsw`.`obsw` where num=$num";
-            $result = mysqli_query($con, $query);
-            $count = mysqli_num_rows($result);
-            if (mysqli_num_rows($result) > 0) {
-                while ($row = mysqli_fetch_assoc($result)) {
-                    echo $row["price"];
-                }
-            }
-            $con->close();
-            ?>
-            <br><br>
-            <textarea rows="3" cols="30" name="address" id="address"
-                placeholder="Enter your address"></textarea><br><br>
-            <input type="number" name="phone" id="phone" placeholder="Enter your phone number"><br><br>
-            <input type="email" name="email" id="email" placeholder="Enter your e-mail"><br><br>
-            Mode of payment: Cash on Delivery.
-            <br><br><br><br>
-            <button type="submit" id="but">Buy</button>
-        </form>
-    </div>
-</body>
-
-</html>
+        <aside class="card summary" aria-label="Order summary">
+            <h2 class="card-title">Order summary</h2>
+            <div class="summary-item">
+                <img src="<?= h($book['img']) ?>" alt="">
+                <div>
+                    <h3><?= h($book['book']) ?></h3>
+                    <p><?= h($book['author']) ?> · <?= money($book['price']) ?> each</p>
+                    <div class="qty" data-qty>
+                        <button type="button" data-step="-1" aria-label="Decrease quantity"><?= icon('minus') ?></button>
+                        <label class="sr-only" for="qty">Quantity</label>
+                        <input id="qty" type="number" name="qty" value="<?= $qty ?>" min="1" max="10" inputmode="numeric">
+                        <button type="button" data-step="1" aria-label="Increase quantity"><?= icon('plus') ?></button>
+                    </div>
+                </div>
+            </div>
+            <div class="summary-rows">
+                <div class="summary-row"><span>Subtotal</span><span data-subtotal><?= money($book['price'] * $qty) ?></span></div>
+                <div class="summary-row"><span>Delivery</span><span class="free">Free</span></div>
+                <div class="summary-row"><span>Payment</span><span>Cash on delivery</span></div>
+            </div>
+            <div class="summary-total">
+                <span>Total to pay</span>
+                <span data-total><?= money($book['price'] * $qty) ?></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Place order</button>
+            <p class="secure-note">You won&rsquo;t be charged now. Pay when it&rsquo;s delivered.</p>
+        </aside>
+    </form>
+</main>
+<script src="assets/qty.js"></script>
+<script>
+(function () {
+    const price = <?= (int) $book['price'] ?>;
+    const fmt = n => '₹' + n.toLocaleString('en-IN');
+    document.addEventListener('qtychange', e => {
+        document.querySelector('[data-subtotal]').textContent = fmt(price * e.detail);
+        document.querySelector('[data-total]').textContent = fmt(price * e.detail);
+    });
+    const firstError = document.querySelector('.has-error input, .has-error textarea');
+    if (firstError) firstError.focus();
+})();
+</script>
+<?php require __DIR__ . '/includes/footer.php'; ?>
